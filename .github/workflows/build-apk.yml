@@ -31,6 +31,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
       - name: Linux-Abhaengigkeiten installieren
         run: |
           sudo apt-get update
@@ -39,33 +44,36 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
             libffi-dev libssl-dev
 
-      - name: Android-SDK vorbereiten
+      - name: Android SDK vorbereiten
         shell: bash
         run: |
           set -euo pipefail
 
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
+
+          echo "Android SDK: $SDK_ROOT"
 
           if [ ! -d "$SDK_ROOT" ]; then
-            echo "Android SDK nicht gefunden: $SDK_ROOT"
+            echo "FEHLER: Android SDK nicht gefunden."
             exit 1
           fi
 
-          SDKMANAGER="$(command -v sdkmanager)"
+          SDKMANAGER="$(command -v sdkmanager || true)"
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager wurde nicht gefunden."
+            echo "FEHLER: sdkmanager nicht gefunden."
             exit 1
           fi
 
           mkdir -p "$SDK_ROOT/tools/bin"
-          ln -sfn "$SDKMANAGER" "$SDK_ROOT/tools/bin/sdkmanager"
+
+          ln -sfn "$SDKMANAGER" \
+            "$SDK_ROOT/tools/bin/sdkmanager"
 
           mkdir -p "$HOME/.buildozer/android/platform"
+
           ln -sfn "$SDK_ROOT" \
             "$HOME/.buildozer/android/platform/android-sdk"
-
-          yes | "$SDKMANAGER" --licenses || true
 
           "$SDKMANAGER" --install \
             "platform-tools" \

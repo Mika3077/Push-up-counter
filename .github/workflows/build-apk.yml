@@ -31,9 +31,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK einrichten
-        uses: android-actions/setup-android@v3
-
       - name: Linux-Abhaengigkeiten installieren
         run: |
           sudo apt-get update
@@ -47,10 +44,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 
-          if [ -z "$SDK_ROOT" ]; then
-            echo "Android SDK nicht gefunden."
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK nicht gefunden: $SDK_ROOT"
             exit 1
           fi
 
@@ -62,12 +59,9 @@ jobs:
           fi
 
           mkdir -p "$SDK_ROOT/tools/bin"
-
-          ln -sfn "$SDKMANAGER" \
-            "$SDK_ROOT/tools/bin/sdkmanager"
+          ln -sfn "$SDKMANAGER" "$SDK_ROOT/tools/bin/sdkmanager"
 
           mkdir -p "$HOME/.buildozer/android/platform"
-
           ln -sfn "$SDK_ROOT" \
             "$HOME/.buildozer/android/platform/android-sdk"
 
@@ -89,8 +83,6 @@ jobs:
           python -m pip install buildozer "Cython==0.29.36"
 
       - name: APK erstellen
-        env:
-          BUILDOZER_WARN_ON_ROOT: "0"
         run: |
           buildozer -v android debug
 

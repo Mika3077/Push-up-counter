@@ -1,49 +1,43 @@
-name: Android APK erstellen
+name: Build Android APK
 
 on:
-  push:
   workflow_dispatch:
+  push:
+    branches: [ main, master ]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    runs-on: ubuntu-22.04
     steps:
-      - name: Repository herunterladen
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Python einrichten
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Java einrichten
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Linux-Pakete installieren
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
-            libffi-dev libssl-dev
+            build-essential git zip unzip openjdk-17-jdk \
+            python3-pip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libffi-dev libssl-dev
 
-      - name: Buildozer und Cython installieren
+      - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip
-          python -m pip install buildozer cython
+          pip install buildozer cython==0.29.36
 
-      - name: APK mit Buildozer erstellen
+      - name: Build debug APK
         run: buildozer -v android debug
 
-      - name: APK hochladen
-        if: always()
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: xzaehler-debug-apk
           path: bin/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 14

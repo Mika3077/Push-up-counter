@@ -31,6 +31,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Buildozer und Gradle Cache
+      - name: Buildozer Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
       - name: Android SDK einrichten
         uses: android-actions/setup-android@v3
         with:
